@@ -7,6 +7,7 @@ pub mod contact;
 pub mod cut;
 pub mod doc;
 pub mod drawings;
+pub mod explorer;
 pub mod fill;
 pub mod generators;
 pub mod guides;

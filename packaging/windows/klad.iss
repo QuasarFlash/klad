@@ -29,6 +29,7 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 ChangesEnvironment=yes
+ChangesAssociations=yes
 CloseApplications=yes
 #if GetEnv("KLAD_SIGN") == "1"
 SignTool=klad
@@ -47,6 +48,12 @@ Name: "{autodesktop}\klad"; Filename: "{app}\klad-editor.exe"; Tasks: desktopico
 
 [Registry]
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Tasks: path; Check: NotOnPath(ExpandConstant('{app}'))
+Root: HKCU; Subkey: "Software\Classes\klad.drawing"; ValueType: string; ValueName: ""; ValueData: "klad drawing"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\klad.drawing"; ValueType: string; ValueName: "CanUseForDirectory"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\klad.drawing\shell"; ValueType: string; ValueName: ""; ValueData: "klad"
+Root: HKCU; Subkey: "Software\Classes\klad.drawing\shell\klad"; ValueType: string; ValueName: ""; ValueData: "Open in klad"
+Root: HKCU; Subkey: "Software\Classes\klad.drawing\shell\klad"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\klad-editor.exe,0"
+Root: HKCU; Subkey: "Software\Classes\klad.drawing\shell\klad\command"; ValueType: string; ValueName: ""; ValueData: """{app}\klad-editor.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\klad-editor.exe"; Description: "{cm:LaunchProgram,klad}"; Flags: nowait postinstall skipifsilent

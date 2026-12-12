@@ -1,4 +1,4 @@
-_Last updated: 2026-12-10 15:10_
+_Last updated: 2026-12-12 10:00_
 
 # Getting started
 
@@ -32,7 +32,7 @@ In the start window, right click a drawing to **Duplicate** it or **Move to the 
 
 ## See a drawing in Finder
 
-On a Mac, select a drawing in Finder and press **space** to see it, and icon and gallery views show its picture. klad writes that picture when you close the drawing or quit klad. A drawing your agent made without the editor shows its picture after `klad preview art.klad`. Windows and Linux show a drawing as a folder.
+On a Mac, select a drawing in Finder and press **space** to see it, and icon and gallery views show its picture. klad writes that picture when you close the drawing or quit klad. A drawing your agent made without the editor shows its picture after `klad preview art.klad`. On Windows, Explorer shows the drawing's picture as its folder's icon, and a double-click opens it in klad; right-click > **Open** shows the files inside. Linux shows a drawing as a folder.
 
 ## Keep several drawings open
 

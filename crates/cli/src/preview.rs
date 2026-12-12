@@ -2,9 +2,9 @@ use crate::layers;
 use anyhow::{Context, Result};
 use klad_brush::BrushSet;
 use klad_core::bundle::{Bundle, write_atomic};
+use klad_core::explorer;
 use klad_core::here;
-use klad_core::preview::{self, EXPLORER, FOLDER, PREVIEW, PREVIEW_SIDE, THUMBNAIL, THUMBNAIL_SIDE};
-use klad_render::formats::{self, Quality};
+use klad_core::preview::{self, FOLDER, PREVIEW, PREVIEW_SIDE, THUMBNAIL, THUMBNAIL_SIDE};
 use klad_render::{Frame, View, compose_view};
 use std::path::{Path, PathBuf};
 
@@ -40,10 +40,10 @@ pub fn write(path: &Path, only_changed: bool) -> Result<Done> {
     };
     let written = (|| -> Result<()> {
         write_atomic(&folder.join(PREVIEW), &render(PREVIEW_SIDE)?.png()?)?;
-        let mut thumbnail = render(THUMBNAIL_SIDE)?;
-        write_atomic(&folder.join(THUMBNAIL), &thumbnail.png()?)?;
+        write_atomic(&folder.join(THUMBNAIL), &render(THUMBNAIL_SIDE)?.png()?)?;
         if cfg!(windows) {
-            folder_picture(&bundle.root, &thumbnail)?;
+            let mut icon = square(&render(ICON_SIDE)?);
+            explorer::show(&bundle.root, &explorer::ico(&icon.png()?, icon.width), fingerprint)?;
         }
         Ok(())
     })();
@@ -52,23 +52,23 @@ pub fn write(path: &Path, only_changed: bool) -> Result<Done> {
     Ok(Done::Written(folder.join(PREVIEW)))
 }
 
-pub fn folder_picture(root: &Path, frame: &Frame) -> Result<()> {
-    let quality = Quality {
-        quality: 88.0,
-        matte: [255, 255, 255],
-        ..Quality::default()
-    };
-    let jpeg = formats::jpeg(frame.width, frame.height, &frame.rgba, quality)?;
-    let path = root.join(EXPLORER);
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
-    #[cfg(windows)]
-    std::os::windows::fs::OpenOptionsExt::attributes(&mut options, 0x2);
-    let mut file = options
-        .open(&path)
-        .with_context(|| format!("writing {}", path.display()))?;
-    std::io::Write::write_all(&mut file, &jpeg)?;
-    Ok(())
+const ICON_SIDE: f32 = 256.0;
+
+pub fn square(frame: &Frame) -> Frame {
+    let side = frame.width.max(frame.height).max(1);
+    let (left, top) = ((side - frame.width) / 2, (side - frame.height) / 2);
+    let mut rgba = vec![0u8; (side * side * 4) as usize];
+    (0..frame.height).for_each(|y| {
+        let from = (y * frame.width * 4) as usize;
+        let to = (((top + y) * side + left) * 4) as usize;
+        let row = (frame.width * 4) as usize;
+        rgba[to..to + row].copy_from_slice(&frame.rgba[from..from + row]);
+    });
+    Frame {
+        width: side,
+        height: side,
+        rgba,
+    }
 }
 
 pub fn drawings_in(folder: &Path) -> Result<Vec<PathBuf>> {
@@ -87,23 +87,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn explorer_gets_the_picture_as_the_folders_jpeg() {
-        let dir = std::env::temp_dir().join(format!("klad-folder-picture-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
+    fn the_icon_is_the_picture_in_the_middle_of_a_clear_square() {
         let frame = Frame {
             width: 4,
             height: 2,
-            rgba: [[200, 80, 40, 255], [0, 0, 0, 0]].repeat(4).concat(),
+            rgba: [[200, 80, 40, 255]].repeat(8).concat(),
         };
-        folder_picture(&dir, &frame).unwrap();
-        folder_picture(&dir, &frame).unwrap();
-        let jpeg = std::fs::read(dir.join(EXPLORER)).unwrap();
-        assert_eq!(
-            &jpeg[..3],
-            &[0xFF, 0xD8, 0xFF],
-            "a JPEG, written again over the last one"
-        );
-        let _ = std::fs::remove_dir_all(&dir);
+        let icon = square(&frame);
+        assert_eq!((icon.width, icon.height), (4, 4));
+        let at = |x: u32, y: u32| icon.rgba[((y * 4 + x) * 4 + 3) as usize];
+        assert_eq!([at(0, 0), at(3, 0), at(0, 1), at(3, 2), at(0, 3)], [0, 0, 255, 255, 0]);
+        let tall = square(&Frame {
+            width: 1,
+            height: 3,
+            rgba: [[1, 2, 3, 255]].repeat(3).concat(),
+        });
+        assert_eq!((tall.width, tall.rgba[4 * 4 + 3], tall.rgba[3 * 4 + 3]), (3, 255, 0));
     }
 }
