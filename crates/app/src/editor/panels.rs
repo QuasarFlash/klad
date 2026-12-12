@@ -572,17 +572,13 @@ impl Editor {
             if let Ok(Some(release)) = checked {
                 self.update = Some(release);
                 self.update_said = None;
+                self.update_asked = true;
             }
         }
         if let Some(release) = &self.update
-            && crate::updates::show(
-                ui,
-                release,
-                crate::updater::offered(release),
-                crate::updates::downloads().as_deref(),
-            )
+            && crate::updates::notice(ui, release)
         {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            self.update_asked = true;
         }
         ui.horizontal(|ui| {
             let checking = self.update_check.is_some();

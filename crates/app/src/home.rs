@@ -70,7 +70,8 @@ pub(crate) struct Home {
     gpu: Option<egui_wgpu::RenderState>,
     themed: bool,
     pub(crate) update: Option<crate::updates::Release>,
-    checking: Option<std::sync::mpsc::Receiver<updates::Checked>>,
+    pub(crate) update_open: bool,
+    pub(crate) checking: Option<std::sync::mpsc::Receiver<updates::Checked>>,
     native_menus: bool,
     menus_built: Option<u64>,
     menus_shown: Option<std::time::Instant>,
@@ -133,6 +134,7 @@ impl Home {
             gpu,
             themed: false,
             update: None,
+            update_open: false,
             checking: None,
             native_menus: false,
             menus_built: None,
@@ -374,10 +376,8 @@ impl Home {
             }
         }
         if let Ok(Some(release)) = result {
-            if let Some(editor) = self.editor.as_mut() {
-                editor.say(Tone::Info, updates::summary(&release));
-            }
             self.update = Some(release);
+            self.update_open = true;
         }
     }
 
@@ -495,6 +495,13 @@ impl Home {
         self.checked();
         if self.checking.is_some() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
+        }
+        if let Some(editor) = self.editor.as_mut()
+            && std::mem::take(&mut editor.update_asked)
+            && editor.update.is_some()
+        {
+            self.update.clone_from(&editor.update);
+            self.update_open = true;
         }
         if let Some(editor) = self.editor.as_mut()
             && editor.update.is_none()
@@ -621,14 +628,9 @@ impl Home {
                                     .hint(format!("version {}", crate::VERSION));
                             });
                             if let Some(release) = &self.update
-                                && updates::show(
-                                    ui,
-                                    release,
-                                    crate::updater::offered(release),
-                                    updates::downloads().as_deref(),
-                                )
+                                && updates::notice(ui, release)
                             {
-                                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                                self.update_open = true;
                             }
                             ui.add_space(theme::space::XL);
                             chosen = start.ui(ui, &mut self.settings);
@@ -679,6 +681,21 @@ impl Home {
                 }
                 (None, Some(editor)) => editor.error(message),
                 (None, None) => {}
+            }
+        }
+        if self.update_open
+            && welcomed.is_none()
+            && let Some(release) = self.update.as_ref()
+        {
+            match updates::dialog(
+                &ctx,
+                release,
+                crate::updater::offered(release),
+                updates::downloads().as_deref(),
+            ) {
+                updates::Answer::Open => {}
+                updates::Answer::Later => self.update_open = false,
+                updates::Answer::Restart => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             }
         }
         self.open_links(&ctx);
@@ -1664,15 +1681,30 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    fn found(home: &mut Home) {
+        let (send, receive) = std::sync::mpsc::channel();
+        send.send(Ok(updates::parse(
+            r#"{"tag_name":"v9.0.0","html_url":"https://github.com/klad-app/klad/releases/tag/v9.0.0","body":"- Paint over"}"#,
+        )))
+        .unwrap();
+        home.checking = Some(receive);
+    }
+
     #[test]
-    fn a_new_version_shows_in_the_start_window_with_what_changed() {
+    fn a_new_version_opens_the_update_dialog_and_later_leaves_a_way_back() {
         let dir = folder("update");
         let mut first = home(&dir, &[]);
         first.begin(&egui::Context::default(), None);
-        first.update = updates::parse(
-            r#"{"tag_name":"v9.0.0","html_url":"https://github.com/klad-app/klad/releases/tag/v9.0.0","body":"- Paint over"}"#,
+        found(&mut first);
+        let mut h = harness(first);
+        assert!(
+            h.query_by_label("A new version of klad is available").is_some(),
+            "the check opens the dialog by itself"
         );
-        let h = harness(first);
+        assert!(h.query_by_label("What's new").is_some());
+        h.get_by_label("Later").click();
+        h.run_steps(2);
+        assert!(h.query_by_label("A new version of klad is available").is_none());
         assert!(h.query_by_label(env!("CARGO_PKG_VERSION")).is_some());
         assert!(
             theme::hints(&h.ctx)
@@ -1680,12 +1712,38 @@ mod tests {
                 .any(|(_, words)| *words == format!("version {}", crate::VERSION)),
             "the whole build string is the version's hover text"
         );
-        assert!(h.query_by_label("klad 9.0.0 is out: Paint over").is_some());
-        assert!(h.query_by_label("what changed").is_some());
+        assert!(
+            h.query_by_label("klad 9.0.0 is out").is_some(),
+            "the start window still says so"
+        );
+        h.get_by_label("see the update").click();
+        h.run_steps(2);
+        assert!(h.query_by_label("A new version of klad is available").is_some());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_new_version_opens_the_update_dialog_over_an_open_drawing() {
+        let dir = folder("update-open");
+        let made = dir.join("busy.klad");
+        Bundle::blank(&made, &small(), "cli").unwrap();
+        let mut first = home(&dir, &[]);
+        first.begin(&egui::Context::default(), Some(&made));
+        found(&mut first);
+        let mut h = harness(first);
+        assert!(h.state().editor.is_some());
+        assert!(h.query_by_label("A new version of klad is available").is_some());
+        h.get_by_label("Later").click();
+        h.run_steps(2);
+        assert!(h.query_by_label("A new version of klad is available").is_none());
         assert_eq!(
-            h.query_by_label("get the installer").is_some(),
-            updates::downloads().is_some(),
-            "only a build that was told where its installers are links to them"
+            h.state()
+                .editor
+                .as_ref()
+                .and_then(|e| e.update.as_ref())
+                .map(|r| r.version.as_str()),
+            Some("9.0.0"),
+            "About offers it again"
         );
         std::fs::remove_dir_all(&dir).unwrap();
     }

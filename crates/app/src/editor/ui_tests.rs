@@ -8323,12 +8323,19 @@ fn check_now_in_about_says_what_the_releases_feed_holds() {
     h.run_steps(2);
     h.get_by_label("check now").click();
     let start = std::time::Instant::now();
-    while h.query_by_label("klad 9.9.9 is out: a test").is_none() && start.elapsed().as_secs() < 10 {
+    while h.query_by_label("klad 9.9.9 is out").is_none() && start.elapsed().as_secs() < 10 {
         h.run_steps(1);
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    assert!(h.query_by_label("klad 9.9.9 is out: a test").is_some());
+    assert!(h.query_by_label("klad 9.9.9 is out").is_some());
     assert!(h.state().settings.updates_checked > 0);
+    assert!(
+        std::mem::take(&mut h.state_mut().update_asked),
+        "a version found here asks for the update dialog"
+    );
+    h.get_by_label("see the update").click();
+    h.run_steps(2);
+    assert!(h.state().update_asked, "and so does see the update");
     std::fs::write(&feed, "not json").unwrap();
     h.get_by_label("check now").click();
     let start = std::time::Instant::now();
@@ -8562,10 +8569,10 @@ fn check_for_updates_without_sparkle_opens_about_and_asks_the_feed() {
     assert_eq!(h.state().update.as_ref().map(|r| r.version.as_str()), Some("99.1.0"));
     h.run_steps(1);
     assert!(
-        h.query_by_label_contains("klad 99.1.0 is out: A test update.")
-            .is_some(),
+        h.query_by_label("klad 99.1.0 is out").is_some(),
         "About says what is out"
     );
+    assert!(h.state().update_asked, "and asks for the update dialog");
     let help = crate::commands::MENUS.iter().find(|m| m.title == "Help").unwrap();
     assert!(
         help.items

@@ -1,5 +1,6 @@
 use crate::theme::{self, Hint};
 use crate::updater::{Install, Stage, Tools};
+use crate::widgets::{ghost_button, primary_button, secondary_button};
 use egui::RichText;
 use serde::Deserialize;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -157,13 +158,15 @@ pub fn check(feed: &str, current: &str) -> Checked {
     Ok(Some(release).filter(|r| newer(current, &r.version)))
 }
 
-pub fn summary(release: &Release) -> String {
-    let first = release
-        .notes
+fn headline(notes: &str) -> Option<&str> {
+    notes
         .lines()
         .map(|l| l.trim().trim_start_matches(['-', '*', '#']).trim())
-        .find(|l| !l.is_empty());
-    match first {
+        .find(|l| !l.is_empty())
+}
+
+pub fn summary(release: &Release) -> String {
+    match headline(&release.notes) {
         Some(line) => format!("klad {} is out: {line}", release.version),
         None => format!("klad {} is out", release.version),
     }
@@ -209,44 +212,99 @@ fn downloads_for(built: Option<&str>) -> Option<String> {
     site_of(built).map(|site| format!("{site}/account"))
 }
 
-pub fn show(ui: &mut egui::Ui, release: &Release, install: Option<&Install>, downloads: Option<&str>) -> bool {
-    let stage = install.map(Install::stage);
-    let mut close = false;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Open,
+    Later,
+    Restart,
+}
+
+const DIALOG: f32 = 440.0;
+
+pub fn notice(ui: &mut egui::Ui, release: &Release) -> bool {
     ui.horizontal(|ui| {
-        ui.label(summary(release));
-        ui.hyperlink_to("what changed", &release.url);
-        match (install, &stage) {
-            (Some(install), Some(Stage::Idle | Stage::Failed(_))) => {
-                let wake = ui.ctx().clone();
+        ui.label(format!("klad {} is out", release.version));
+        ui.add(secondary_button("see the update"))
+            .hint("what is new in it, and download and install it")
+            .clicked()
+    })
+    .inner
+}
+
+pub fn dialog(ctx: &egui::Context, release: &Release, install: Option<&Install>, downloads: Option<&str>) -> Answer {
+    let stage = install.map(Install::stage);
+    let mut answer = Answer::Open;
+    let modal = egui::Modal::new(egui::Id::unique("klad update")).show(ctx, |ui| {
+        ui.set_width(DIALOG);
+        ui.heading("A new version of klad is available");
+        ui.add_space(theme::space::SM);
+        ui.label(format!(
+            "klad {} is ready for you. You have {}.",
+            release.version,
+            env!("CARGO_PKG_VERSION")
+        ));
+        if let Some(line) = headline(&release.notes) {
+            ui.label(RichText::new(line).color(theme::WEAK));
+        }
+        if let Some(Stage::Failed(why)) = &stage {
+            ui.add_space(theme::space::SM);
+            ui.label(RichText::new(format!("the update was not installed: {why}")).color(theme::ERROR));
+        }
+        ui.add_space(theme::space::LG);
+        ui.horizontal(|ui| {
+            let fetch = |ui: &mut egui::Ui, install: &Install, words: &str| {
                 if ui
-                    .button("install update")
-                    .hint("klad downloads the new version and checks that it is signed by the publisher of this one; you say when it installs")
+                    .add(primary_button(words))
+                    .hint("klad downloads the new version and checks that it is signed by the publisher of this one")
                     .clicked()
                 {
+                    let wake = ui.ctx().clone();
                     install.start(release, Tools::real(), move || wake.request_repaint());
                 }
+            };
+            match (install, &stage) {
+                (Some(install), Some(Stage::Idle)) => fetch(ui, install, "Download"),
+                (Some(install), Some(Stage::Failed(_))) => fetch(ui, install, "Try again"),
+                (Some(_), Some(Stage::Fetching(_))) => {
+                    ui.add_enabled(false, primary_button("Downloading…"));
+                    ui.add(egui::Spinner::new());
+                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
+                }
+                (Some(install), Some(Stage::Ready(..))) => {
+                    let clicked = ui
+                        .add(primary_button("Install update"))
+                        .hint("klad closes, installs the new version and opens again with your drawings and settings")
+                        .clicked();
+                    if clicked && install.run(Tools::real()) {
+                        answer = Answer::Restart;
+                    }
+                }
+                _ => {}
             }
-            (Some(_), Some(Stage::Fetching(_))) => {
-                ui.label(RichText::new("downloading").color(theme::WEAK));
-                ui.ctx().request_repaint_after(std::time::Duration::from_millis(200));
+            if ui
+                .add(secondary_button("What's new"))
+                .hint("the changes in this version")
+                .clicked()
+            {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(&release.url));
             }
-            (Some(install), Some(Stage::Ready(..))) => {
-                close = ui
-                    .button("install and restart")
-                    .hint("klad closes, the installer puts the new version in its place, and klad opens again with your drawings and settings")
+            if let (Some(page), None | Some(Stage::Failed(_))) = (downloads, &stage)
+                && ui
+                    .add(secondary_button("Get the installer"))
+                    .hint("the page on klad.studio that emails you your downloads")
                     .clicked()
-                    && install.run(Tools::real());
+            {
+                ui.ctx().open_url(egui::OpenUrl::new_tab(page));
             }
-            _ => {}
-        }
-        if let (Some(page), None | Some(Stage::Failed(_))) = (downloads, &stage) {
-            ui.hyperlink_to("get the installer", page);
-        }
+            if ui.add(ghost_button("Later")).clicked() {
+                answer = Answer::Later;
+            }
+        });
     });
-    if let Some(Stage::Failed(why)) = &stage {
-        ui.label(RichText::new(format!("the update was not installed: {why}")).color(theme::WEAK));
+    match answer == Answer::Open && modal.should_close() {
+        true => Answer::Later,
+        false => answer,
     }
-    close
 }
 
 fn feed_for(site: Option<&str>, version: &str, windows: bool) -> String {
@@ -265,7 +323,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_notice_offers_what_the_build_can_do_a_link_or_an_install_in_its_stages() {
+    fn the_update_dialog_offers_one_step_at_a_time_and_what_changed() {
         use egui_kittest::kittest::Queryable;
         assert_eq!(
             downloads_for(None),
@@ -280,56 +338,83 @@ mod tests {
         let release = Release {
             version: "9.0.0".into(),
             url: "https://klad.studio/docs/changelog".into(),
-            notes: "- Paint over".into(),
+            notes: "Faster brushes.\n\n### Fixed\n\n- Paint over".into(),
             installer: Some("https://klad.studio/api/updates/9.0.0/klad-9.0.0-setup.exe".into()),
         };
         let page = Some("https://klad.studio/account");
+        let labels = [
+            "Download",
+            "Downloading…",
+            "Install update",
+            "Try again",
+            "What's new",
+            "Get the installer",
+            "Later",
+        ];
         let shown = |stage: Option<Stage>, downloads: Option<&'static str>| {
             let (release, install) = (release.clone(), stage.map(Install::at));
             let mut h = egui_kittest::Harness::builder().build_ui(move |ui| {
-                let _ = show(ui, &release, install.as_ref(), downloads);
+                let _ = dialog(ui.ctx(), &release, install.as_ref(), downloads);
             });
             h.run_steps(2);
-            [
-                "klad 9.0.0 is out: Paint over",
-                "what changed",
-                "get the installer",
-                "install update",
-                "downloading",
-                "install and restart",
-            ]
-            .map(|label| h.query_by_label(label).is_some())
+            assert!(h.query_by_label("A new version of klad is available").is_some());
+            assert!(
+                h.query_by_label(&format!(
+                    "klad 9.0.0 is ready for you. You have {}.",
+                    env!("CARGO_PKG_VERSION")
+                ))
+                .is_some()
+            );
+            assert!(
+                h.query_by_label("Faster brushes.").is_some(),
+                "the first line of the notes"
+            );
+            labels.map(|label| h.query_by_label(label).is_some())
         };
-        assert_eq!(shown(None, None), [true, true, false, false, false, false]);
+        assert_eq!(
+            shown(None, None),
+            [false, false, false, false, true, false, true],
+            "a build that cannot install: what changed, or later"
+        );
         assert_eq!(
             shown(None, page),
-            [true, true, true, false, false, false],
-            "a build that cannot install says where the installer is"
+            [false, false, false, false, true, true, true],
+            "a build told where its installers are links to them"
         );
-        assert_eq!(shown(Some(Stage::Idle), page), [true, true, false, true, false, false]);
+        assert_eq!(
+            shown(Some(Stage::Idle), page),
+            [true, false, false, false, true, false, true]
+        );
         assert_eq!(
             shown(Some(Stage::Fetching("9.0.0".into())), page),
-            [true, true, false, false, true, false]
+            [false, true, false, false, true, false, true]
         );
         assert_eq!(
             shown(Some(Stage::Ready("9.0.0".into(), "klad-9.0.0-setup.exe".into())), page),
-            [true, true, false, false, false, true]
+            [false, false, true, false, true, false, true]
         );
         let failed = Stage::Failed("the download did not finish (no network?)".into());
         assert_eq!(
             shown(Some(failed.clone()), page),
-            [true, true, true, true, false, false],
+            [false, false, false, true, true, true, true],
             "after a failure: try again, or get the installer yourself"
         );
-        let release = release.clone();
-        let install = Install::at(failed);
-        let h = egui_kittest::Harness::builder().build_ui(move |ui| {
-            let _ = show(ui, &release, Some(&install), page);
+        let answered = std::rc::Rc::new(std::cell::Cell::new(Answer::Open));
+        let (seen, install) = (answered.clone(), Install::at(failed));
+        let mut h = egui_kittest::Harness::builder().build_ui(move |ui| {
+            let answer = dialog(ui.ctx(), &release, Some(&install), page);
+            if answer != Answer::Open {
+                seen.set(answer);
+            }
         });
+        h.run_steps(2);
         assert!(
             h.query_by_label("the update was not installed: the download did not finish (no network?)")
                 .is_some()
         );
+        h.get_by_label("Later").click();
+        h.run_steps(2);
+        assert_eq!(answered.get(), Answer::Later);
     }
 
     #[test]
