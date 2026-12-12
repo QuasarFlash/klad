@@ -42,7 +42,7 @@ pub fn open_outside(target: &str) -> std::io::Result<()> {
         () if cfg!(target_os = "windows") => ("rundll32", &["url.dll,FileProtocolHandler"]),
         () => ("xdg-open", &[]),
     };
-    let mut child = std::process::Command::new(program)
+    let mut child = klad_core::process::command(program)
         .args(before)
         .arg(target)
         .stdin(std::process::Stdio::null())

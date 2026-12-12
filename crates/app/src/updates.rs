@@ -131,7 +131,7 @@ fn fetch(feed: &str) -> Result<String, String> {
     if !feed.starts_with("http") {
         return std::fs::read_to_string(feed).map_err(|e| format!("reading {feed}: {e}"));
     }
-    let out = std::process::Command::new("curl")
+    let out = klad_core::process::command("curl")
         .args([
             "-sSL",
             "--max-time",

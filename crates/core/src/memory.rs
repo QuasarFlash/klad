@@ -21,14 +21,14 @@ fn read_total() -> Option<u64> {
         return Some(kb * 1024);
     }
     if cfg!(target_os = "macos") {
-        let out = std::process::Command::new("sysctl")
+        let out = crate::process::command("sysctl")
             .args(["-n", "hw.memsize"])
             .output()
             .ok()?;
         return String::from_utf8_lossy(&out.stdout).trim().parse().ok();
     }
     if cfg!(target_os = "windows") {
-        let out = std::process::Command::new("powershell")
+        let out = crate::process::command("powershell")
             .args([
                 "-NoProfile",
                 "-Command",

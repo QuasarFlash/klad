@@ -1,7 +1,6 @@
 use anyhow::{Context, Result, bail};
 use klad_core::drawings::plain;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 fn on_path(dir: &Path) -> bool {
     std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d == dir))
@@ -41,7 +40,9 @@ fn link(exe: &Path, dir: &Path) -> Result<PathBuf> {
         quoted(exe),
         quoted(&to)
     );
-    let status = Command::new("osascript").args(["-e", &script]).status()?;
+    let status = klad_core::process::command("osascript")
+        .args(["-e", &script])
+        .status()?;
     if !status.success() {
         bail!(
             "the link in {} was not made (the password prompt was cancelled?)",
@@ -60,7 +61,7 @@ fn link(exe: &Path, _dir: &Path) -> Result<PathBuf> {
     if on_path(folder) {
         return Ok(exe.to_path_buf());
     }
-    let status = Command::new("powershell")
+    let status = klad_core::process::command("powershell")
         .args(["-NoProfile", "-Command", ON_PATH])
         .env("KLAD_FOLDER", folder)
         .status()?;

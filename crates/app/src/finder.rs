@@ -1,5 +1,6 @@
+use klad_core::process::command;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 pub(crate) fn refresh(drawings: Vec<PathBuf>) {
     if cfg!(all(any(target_os = "macos", windows), not(test))) && !drawings.is_empty() {
@@ -13,11 +14,11 @@ fn spawn(drawings: Vec<PathBuf>) {
     };
     let mut command = match cfg!(target_os = "macos") {
         true => {
-            let mut nice = Command::new("/usr/bin/nice");
+            let mut nice = command("/usr/bin/nice");
             nice.args(["-n", "19"]).arg(klad);
             nice
         }
-        false => Command::new(klad),
+        false => command(klad),
     };
     command
         .args(["preview", "--changed"])
@@ -30,9 +31,11 @@ fn spawn(drawings: Vec<PathBuf>) {
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
     #[cfg(windows)]
     {
-        const NO_WINDOW: u32 = 0x0800_0000;
         const IDLE_PRIORITY: u32 = 0x0000_0040;
-        std::os::windows::process::CommandExt::creation_flags(&mut command, NO_WINDOW | IDLE_PRIORITY);
+        std::os::windows::process::CommandExt::creation_flags(
+            &mut command,
+            klad_core::process::NO_WINDOW | IDLE_PRIORITY,
+        );
     }
     if let Ok(mut child) = command.spawn() {
         std::thread::spawn(move || child.wait());

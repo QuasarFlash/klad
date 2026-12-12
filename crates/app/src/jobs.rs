@@ -1,7 +1,7 @@
 use crate::stats::lock;
 use std::io::Read;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 use std::sync::{Arc, Mutex};
@@ -77,7 +77,7 @@ pub struct Jobs {
 type Launched = (Arc<Mutex<Child>>, Receiver<std::io::Result<Ended>>);
 
 fn launch(spec: &Spec) -> std::io::Result<Launched> {
-    let mut child = Command::new(&spec.exe)
+    let mut child = klad_core::process::command(&spec.exe)
         .args(&spec.args)
         .envs(spec.env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::null())
