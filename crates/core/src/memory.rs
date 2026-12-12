@@ -28,16 +28,23 @@ fn read_total() -> Option<u64> {
         return String::from_utf8_lossy(&out.stdout).trim().parse().ok();
     }
     if cfg!(target_os = "windows") {
-        let out = crate::process::command("powershell")
-            .args([
-                "-NoProfile",
-                "-Command",
-                "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory",
-            ])
-            .output()
-            .ok()?;
-        return String::from_utf8_lossy(&out.stdout).trim().parse().ok();
+        return installed();
     }
+    None
+}
+
+#[cfg(windows)]
+fn installed() -> Option<u64> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut status = MEMORYSTATUSEX {
+        dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status.ullTotalPhys)
+}
+
+#[cfg(not(windows))]
+fn installed() -> Option<u64> {
     None
 }
 

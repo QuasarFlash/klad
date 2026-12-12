@@ -6,6 +6,7 @@
 
 - On Windows, a drawing shows its picture in Explorer and opens in klad on a double-click. klad writes the picture as the folder's icon when you close the drawing or quit klad, and right-click > **Open** still shows the files inside. A drawing was a plain folder, and a double-click opened the folder.
 - On Windows, no console windows flash up any more. klad starts small helpers in the background: the start window's thumbnails, the daily update check, reading the computer's memory, moving a drawing to the recycle bin, bringing in a picture. Each of them opened a console window for a moment; they now run without one.
+- On Windows, opening a drawing no longer waits for PowerShell. klad asked PowerShell how much memory the computer has, which could take seconds, the first time a drawing opened and in every `klad` command; it now asks Windows directly. Each drawing you open writes how long it took to klad's log, which Help > **Report a problem** includes.
 
 ## 1.0.3
 Klad build for Windows. A smooth-lines stabilizer for the brush, separate smudge and blend tools, and eyedropper tool. Lots of performance improvements!

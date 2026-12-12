@@ -166,6 +166,7 @@ impl Home {
     }
 
     pub(crate) fn open(&mut self, ctx: &egui::Context, path: &Path) -> Result<()> {
+        let began = std::time::Instant::now();
         let (made, told) = start::brought_in(path)?;
         let path = made.as_path();
         let same = |e: &Editor| crate::start::same_drawing(&e.scene.bundle.root, path);
@@ -196,6 +197,7 @@ impl Home {
             }
         }
         let mut editor = Editor::open(ctx.clone(), path)?;
+        let read = began.elapsed();
         if let Some(words) = self.start.as_mut().and_then(|s| s.repaired.take()) {
             editor.say(Tone::Done, words);
         }
@@ -206,9 +208,11 @@ impl Home {
             editor.say(Tone::Error, format!("the last time, {words}"));
         }
         let (w, h) = editor.scene.size();
+        let weighed = std::time::Instant::now();
         if let Some(words) = klad_core::memory::fit(w, h).words(w, h) {
             editor.say(Tone::Info, words);
         }
+        let memory = weighed.elapsed();
         settings.opened(path);
         settings.offer_real_size(editor.scene.bundle.doc.pixel_art());
         editor.settings = settings.clone();
@@ -232,6 +236,13 @@ impl Home {
         }
         self.editor = Some(editor);
         self.start = None;
+        crate::report::log(&format!(
+            "opened {} in {} ms: {} ms to read it, {} ms to weigh it against the memory",
+            path.display(),
+            began.elapsed().as_millis(),
+            read.as_millis(),
+            memory.as_millis()
+        ));
         Ok(())
     }
 
@@ -1166,6 +1177,31 @@ mod tests {
         h.run_steps(2);
         assert_eq!(opened(&h), made);
         assert!(crate::opened::take().is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn opening_a_drawing_writes_how_long_it_took_to_the_log() {
+        let dir = folder("timed");
+        let made = dir.join("timed.klad");
+        Bundle::blank(&made, &small(), "cli").unwrap();
+        let log = dir.join("klad.log");
+        crate::report::log_to(Some(log.clone()));
+        let mut first = home(&dir, &[]);
+        first.begin(&egui::Context::default(), Some(&made));
+        crate::report::log_to(None);
+        assert!(first.editor.is_some());
+        let text = std::fs::read_to_string(&log).unwrap();
+        let line = text
+            .lines()
+            .find(|l| l.contains("opened "))
+            .expect("a line for the open");
+        assert!(
+            line.contains("timed.klad in ")
+                && line.contains(" ms to read it, ")
+                && line.ends_with(" ms to weigh it against the memory"),
+            "{line}"
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
