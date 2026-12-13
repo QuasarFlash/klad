@@ -1,4 +1,4 @@
-_Last updated: 2026-12-12 10:00_
+_Last updated: 2026-12-13 12:00_
 
 # Getting started
 
@@ -8,9 +8,9 @@ Keys are written the way a Mac shows them. On Windows and Linux, cmd is ctrl.
 
 ## Get klad
 
-Buy the app for the Mac or Windows on [klad.studio](https://klad.studio/pricing), or [build klad from source](https://github.com/klad-app/klad#from-source): it is free and takes about ten minutes. The Mac app needs macOS 14 Sonoma or later, on Apple silicon or Intel.
+Buy the app for the Mac or Windows on [klad.studio](https://klad.studio/pricing). The Mac app needs macOS 14 Sonoma or later, on Apple silicon or Intel.
 
-The Windows app needs 64-bit Windows 10 or 11. On Linux, build klad from source for now. On a Mac and on Windows the pen gives pressure and tilt (on Windows through Windows Ink), and on Linux you draw with the mouse for now.
+The Windows app needs 64-bit Windows 10 or 11. There is no Linux app yet. On a Mac and on Windows the pen gives pressure and tilt (on Windows through Windows Ink).
 
 ## Make a drawing
 
