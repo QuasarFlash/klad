@@ -174,7 +174,7 @@ pub fn trash_to(path: &Path, stand_in: Option<PathBuf>) -> Result<PathBuf> {
             .with_context(|| format!("{} could not go to the Trash: move it there in Finder", path.display()));
     }
     if cfg!(target_os = "windows") {
-        let out = std::process::Command::new("powershell")
+        let out = crate::process::command("powershell")
             .args(["-NoProfile", "-Command", RECYCLE])
             .env("KLAD_RECYCLE", plain(fs::canonicalize(path)?))
             .output()

@@ -197,7 +197,7 @@ impl Editor {
             })
             .find(|p| !p.exists())
             .unwrap_or_else(|| folder.join("pasted.klad"));
-        let out = std::process::Command::new(exe)
+        let out = klad_core::process::command(exe)
             .arg("import")
             .arg("--clipboard")
             .arg("-o")

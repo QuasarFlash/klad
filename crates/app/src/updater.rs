@@ -55,7 +55,7 @@ fn download(from: &str, to: &Path) -> Result<(), String> {
             .map(|_| ())
             .map_err(|e| format!("reading {from}: {e}"));
     }
-    let out = std::process::Command::new("curl")
+    let out = klad_core::process::command("curl")
         .args(["-sSL", "--fail", "--max-time", "1800", "-o"])
         .arg(to)
         .arg(from)
@@ -72,7 +72,7 @@ fn trusted(file: &Path) -> Result<(), String> {
         return Err("klad installs its own updates on Windows only".to_string());
     }
     let me = std::env::current_exe().map_err(|e| format!("klad could not find itself: {e}"))?;
-    let out = std::process::Command::new("powershell")
+    let out = klad_core::process::command("powershell")
         .args(["-NoProfile", "-Command", SAME_PUBLISHER])
         .env("KLAD_UPDATE", file)
         .env("KLAD_SELF", me)
@@ -88,7 +88,7 @@ fn trusted(file: &Path) -> Result<(), String> {
 }
 
 fn run(setup: &Path) -> Result<(), String> {
-    std::process::Command::new(setup)
+    klad_core::process::command(setup)
         .args(SETUP_ARGS)
         .spawn()
         .map(|_| ())

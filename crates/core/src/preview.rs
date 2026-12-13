@@ -12,7 +12,7 @@ pub const THUMBNAIL: &str = "Thumbnail.png";
 pub const PREVIEW_SIDE: f32 = 1024.0;
 pub const THUMBNAIL_SIDE: f32 = 512.0;
 pub const EXPLORER: &str = "folder.jpg";
-pub const IGNORED: [&str; 2] = ["QuickLook/", "folder.jpg"];
+pub const IGNORED: [&str; 3] = ["QuickLook/", "folder.jpg", "desktop.ini"];
 
 fn stamp(root: &Path) -> PathBuf {
     root.join(".cache").join("preview")
@@ -100,7 +100,7 @@ mod tests {
         };
         assert_eq!(
             lines(&dir),
-            [".cache/", "QuickLook/", "folder.jpg"],
+            [".cache/", "QuickLook/", "folder.jpg", "desktop.ini"],
             "a new drawing ignores them"
         );
         fs::write(dir.join(".gitignore"), ".cache/\nmine").unwrap();
@@ -108,7 +108,7 @@ mod tests {
         ignore(&dir).unwrap();
         assert_eq!(
             lines(&dir),
-            [".cache/", "mine", "QuickLook/", "folder.jpg"],
+            [".cache/", "mine", "QuickLook/", "folder.jpg", "desktop.ini"],
             "added once, after the lines kept"
         );
         let _ = fs::remove_dir_all(&dir);

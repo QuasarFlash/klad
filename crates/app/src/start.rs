@@ -867,7 +867,7 @@ pub fn brought_in(path: &Path) -> Result<(PathBuf, Option<String>)> {
             "the klad command line tool is missing next to the editor, so an Aseprite file or a picture cannot be opened: install klad again (it ships both)"
         );
     };
-    let out = std::process::Command::new(exe).arg("import").arg(path).output()?;
+    let out = klad_core::process::command(exe).arg("import").arg(path).output()?;
     let said = String::from_utf8_lossy(&out.stderr).to_string();
     if !out.status.success() {
         bail!("{}", said.trim().trim_start_matches("error: "));
@@ -992,7 +992,7 @@ fn thumbnail(bundle: &Path, png: &Path) -> Option<egui::ColorImage> {
             .iter()
             .filter_map(|k| doc["canvas"][k].as_f64())
             .fold(1.0, f64::max);
-        let done = std::process::Command::new(draw_binary()?)
+        let done = klad_core::process::command(draw_binary()?)
             .env("RAYON_NUM_THREADS", "2")
             .arg("render")
             .arg(bundle)

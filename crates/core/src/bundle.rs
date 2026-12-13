@@ -440,7 +440,10 @@ impl Bundle {
         let root = root.as_ref().to_path_buf();
         remember(&root);
         fs::create_dir_all(&root)?;
-        write_atomic(&root.join(".gitignore"), b".cache/\nQuickLook/\nfolder.jpg\n")?;
+        write_atomic(
+            &root.join(".gitignore"),
+            format!(".cache/\n{}\n", crate::preview::IGNORED.join("\n")).as_bytes(),
+        )?;
         let mut doc = doc;
         doc.here = here::start().here();
         let folder = Folder::at(&root);
