@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 1.0.4
+Windows fixes: drawings show their picture in Explorer and open with a double-click, no more console windows, faster opening, and a window that tells you when a new version is out.
 
 ### Fixed
 
