@@ -1,4 +1,14 @@
 # Changelog
+## 1.0.5
+
+Improved Windows graphics compatibility and startup reliability.
+
+### Fixed
+
+- Klad now tries alternative graphics adapters and rendering backends
+  when starting on Windows, including software rendering where available.
+- If Klad cannot start, a new error dialog lets you report the problem
+  directly to support
 
 ## 1.0.4
 Windows fixes: drawings show their picture in Explorer and open with a double-click, no more console windows, faster opening, and a window that tells you when a new version is out.
