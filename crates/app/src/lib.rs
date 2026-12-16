@@ -31,6 +31,8 @@ pub mod updates;
 mod view;
 mod welcome;
 mod widgets;
+#[cfg(any(windows, test))]
+mod windows_graphics;
 
 pub use home::run;
 
