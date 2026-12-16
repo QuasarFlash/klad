@@ -103,7 +103,7 @@ pub fn log(line: &str) {
     };
     if fs::metadata(&path).is_ok_and(|m| m.len() > LOG_LIMIT) {
         let kept = fs::read_to_string(&path).unwrap_or_default();
-        let half = kept.len() / 2;
+        let half = kept.floor_char_boundary(kept.len() / 2);
         let from = kept[half..].find('\n').map_or(kept.len(), |i| half + i + 1);
         let _ = fs::write(&path, &kept[from..]);
     }
@@ -378,7 +378,7 @@ mod tests {
         let last = last_lines(3);
         assert_eq!(last.len(), 3);
         assert!(last[2].ends_with("line 19 wrapped"), "{last:?}");
-        fs::write(dir.join("klad.log"), "x\n".repeat(400_000)).unwrap();
+        fs::write(dir.join("klad.log"), "GPU 你好\n".repeat(60_001)).unwrap();
         log("after");
         assert!(fs::metadata(dir.join("klad.log")).unwrap().len() < LOG_LIMIT);
         assert!(last_lines(1)[0].ends_with("after"));

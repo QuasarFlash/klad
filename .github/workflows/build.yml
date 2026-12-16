@@ -67,6 +67,9 @@ jobs:
           py=python3
           [ "$RUNNER_OS" != Windows ] || py=python
           "$py" .github/tests-report.py "${{ matrix.system }}" target/nextest/ci/junit.xml tests.log
+      - name: Create the Windows editor and canvas pipelines with WARP
+        if: runner.os == 'Windows' && env.TESTS == ''
+        run: cargo nextest run --workspace --run-ignored=only warp_creates_the_editor_and_canvas_pipelines
 
   release:
     name: ${{ matrix.system }} release build

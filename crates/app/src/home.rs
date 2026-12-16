@@ -17,12 +17,36 @@ use std::path::{Path, PathBuf};
 const WIDTH: f32 = 760.0;
 
 pub fn run(path: Option<PathBuf>) -> Result<()> {
+    #[cfg(windows)]
+    let Some(attempt) = crate::windows_graphics::child()? else {
+        return crate::windows_graphics::supervise();
+    };
     crate::opened::listen();
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         crate::report::log(&format!("the editor stopped: {}", crate::report::panic_text(info)));
         previous(info);
     }));
+    #[cfg(windows)]
+    let setup = attempt.setup(egui_wgpu::WgpuSetupCreateNew::without_display_handle());
+    #[cfg(not(windows))]
+    let setup = egui_wgpu::WgpuSetupCreateNew {
+        device_descriptor: std::sync::Arc::new(|adapter: &wgpu::Adapter| {
+            let base = match adapter.get_info().backend == wgpu::Backend::Gl {
+                true => wgpu::Limits::downlevel_webgl2_defaults(),
+                false => wgpu::Limits::default(),
+            };
+            wgpu::DeviceDescriptor {
+                label: Some("klad wgpu device"),
+                required_limits: wgpu::Limits {
+                    max_texture_dimension_2d: adapter.limits().max_texture_dimension_2d.max(8192),
+                    ..base
+                },
+                ..Default::default()
+            }
+        }),
+        ..egui_wgpu::WgpuSetupCreateNew::without_display_handle()
+    };
     let options = eframe::NativeOptions {
         viewport: viewport(start::title(path.as_deref())),
         renderer: eframe::Renderer::Wgpu,
@@ -31,23 +55,7 @@ pub fn run(path: Option<PathBuf>) -> Result<()> {
                 present_mode: wgpu::PresentMode::AutoVsync,
                 desired_maximum_frame_latency: Some(1),
             },
-            wgpu_setup: egui_wgpu::WgpuSetup::CreateNew(egui_wgpu::WgpuSetupCreateNew {
-                device_descriptor: std::sync::Arc::new(|adapter: &wgpu::Adapter| {
-                    let base = match adapter.get_info().backend == wgpu::Backend::Gl {
-                        true => wgpu::Limits::downlevel_webgl2_defaults(),
-                        false => wgpu::Limits::default(),
-                    };
-                    wgpu::DeviceDescriptor {
-                        label: Some("klad wgpu device"),
-                        required_limits: wgpu::Limits {
-                            max_texture_dimension_2d: adapter.limits().max_texture_dimension_2d.max(8192),
-                            ..base
-                        },
-                        ..Default::default()
-                    }
-                }),
-                ..egui_wgpu::WgpuSetupCreateNew::without_display_handle()
-            }),
+            wgpu_setup: setup.into(),
             ..Default::default()
         },
         ..Default::default()
@@ -58,6 +66,11 @@ pub fn run(path: Option<PathBuf>) -> Result<()> {
         Box::new(move |cc| Ok(Box::new(Home::new(cc, path.as_deref())?))),
     )
     .map_err(|e| anyhow!("{e}"))
+    .inspect_err(|e| {
+        crate::report::log(&format!("editor error: {e:#}"));
+        #[cfg(windows)]
+        crate::windows_graphics::failed(&e.to_string());
+    })
 }
 
 pub(crate) struct Home {
@@ -91,11 +104,16 @@ fn used_twice(e: &anyhow::Error) -> bool {
 
 impl Home {
     fn new(cc: &eframe::CreationContext, path: Option<&Path>) -> Result<Self> {
-        crate::pen::attach(cc);
         let gpu = cc
             .wgpu_render_state
             .clone()
             .ok_or_else(|| anyhow!("the wgpu renderer is not available"))?;
+        #[cfg(windows)]
+        {
+            drop(CanvasGpu::new(&gpu.device, gpu.target_format, (1, 1)));
+            crate::windows_graphics::ready()?;
+        }
+        crate::pen::attach(cc);
         let settings_path = settings::default_path();
         let settings = settings_path.as_deref().map(Settings::load).unwrap_or_default();
         let mut home = Self::with(settings, settings_path, Some(gpu));
