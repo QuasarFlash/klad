@@ -16,12 +16,23 @@ key_file="$root/packaging/macos/sparkle-key.txt"
 [ -s "$key_file" ] || { echo "error: packaging/macos/sparkle-key.txt is missing: run just update-key once on this Mac, then commit the file" >&2; exit 1; }
 sparkle_key="$(tr -d '[:space:]' <"$key_file")"
 sparkle="$(bash "$root/packaging/macos/sparkle.sh")"
+if [ "$KLAD_SITE" = "https://klad.studio" ] && [ -z "${KLAD_POSTHOG_TOKEN+x}" ]; then
+  KLAD_POSTHOG_TOKEN="$(security find-generic-password -s klad-desktop -a KLAD_POSTHOG_TOKEN -w 2>/dev/null || true)"
+fi
+if [ "$KLAD_SITE" = "https://klad.studio" ] && [[ "${KLAD_POSTHOG_TOKEN:-}" == phc_?* ]]; then
+  export KLAD_POSTHOG_TOKEN
+  echo "Desktop diagnostics configured"
+else
+  unset KLAD_POSTHOG_TOKEN
+  echo "Desktop diagnostics disabled for this build"
+fi
 binaries=()
 for target in $targets; do
   rustup target add "$target" >/dev/null 2>&1 || true
   cargo build --profile dist -p klad-cli --target "$target" --manifest-path "$root/Cargo.toml"
   binaries+=("${CARGO_TARGET_DIR:-$root/target}/$target/dist")
 done
+unset KLAD_POSTHOG_TOKEN
 app="$out/klad.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"

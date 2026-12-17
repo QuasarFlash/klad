@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 const WIDTH: f32 = 760.0;
 
 pub fn run(path: Option<PathBuf>) -> Result<()> {
+    crate::telemetry::start();
     #[cfg(windows)]
     let Some(attempt) = crate::windows_graphics::child()? else {
         return crate::windows_graphics::supervise();
@@ -25,6 +26,8 @@ pub fn run(path: Option<PathBuf>) -> Result<()> {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         crate::report::log(&format!("the editor stopped: {}", crate::report::panic_text(info)));
+        let place = info.location().map(crate::telemetry::location).unwrap_or_default();
+        crate::telemetry::record(crate::telemetry::Kind::Panic(place), None);
         previous(info);
     }));
     #[cfg(windows)]
@@ -70,6 +73,8 @@ pub fn run(path: Option<PathBuf>) -> Result<()> {
         crate::report::log(&format!("editor error: {e:#}"));
         #[cfg(windows)]
         crate::windows_graphics::failed(&e.to_string());
+        #[cfg(not(windows))]
+        crate::telemetry::record(crate::telemetry::Kind::StartupError, None);
     })
 }
 
@@ -113,6 +118,7 @@ impl Home {
             drop(CanvasGpu::new(&gpu.device, gpu.target_format, (1, 1)));
             crate::windows_graphics::ready()?;
         }
+        let info = gpu.adapter.get_info();
         crate::pen::attach(cc);
         let settings_path = settings::default_path();
         let settings = settings_path.as_deref().map(Settings::load).unwrap_or_default();
@@ -134,6 +140,13 @@ impl Home {
         if let (Some(start), Some(words)) = (home.start.as_mut(), home.ran_out.take()) {
             start.error = Some(format!("the last time, {words}"));
         }
+        crate::telemetry::record(
+            crate::telemetry::Kind::Ready,
+            Some(format!(
+                "{:?} {} {:?} {} {}",
+                info.backend, info.name, info.device_type, info.driver, info.driver_info
+            )),
+        );
         Ok(home)
     }
 

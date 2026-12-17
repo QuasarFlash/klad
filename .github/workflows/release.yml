@@ -55,8 +55,13 @@ jobs:
           key: x86_64-pc-windows-msvc
           cache-on-failure: true
       - name: Build
+        env:
+          KLAD_POSTHOG_TOKEN: ${{ secrets.KLAD_POSTHOG_TOKEN }}
         run: |
           set -o pipefail
+          if [[ "$KLAD_POSTHOG_TOKEN" != phc_?* ]]; then
+            echo "::warning::Desktop diagnostics disabled for this build"
+          fi
           bash packaging/archive.sh x86_64-pc-windows-msvc dist 2>&1 | tee built.txt || { bash .github/failed.sh "Build" built.txt; exit 1; }
           echo "STAGE=$(grep -E '\.zip$' built.txt | tail -1 | sed 's/\.zip$//')" >> "$GITHUB_ENV"
       - name: Inno Setup

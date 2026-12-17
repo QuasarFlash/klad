@@ -209,7 +209,21 @@ pub(crate) fn supervise() -> Result<()> {
     let result = try_graphics(backends, |attempt| {
         let mut command = klad_core::process::command(std::env::current_exe()?);
         command.args(std::env::args_os().skip(1));
-        launch(&mut command, attempt)
+        crate::telemetry::inherit(&mut command);
+        let outcome = launch(&mut command, attempt)
+            .inspect_err(|_| crate::telemetry::record(crate::telemetry::Kind::StartupError, None))?;
+        if outcome.code != 0 {
+            let kind = if outcome.ready {
+                crate::telemetry::Kind::NativeExit(outcome.code)
+            } else {
+                crate::telemetry::Kind::GraphicsFailure(outcome.code)
+            };
+            crate::telemetry::record(
+                kind,
+                Some(outcome.adapter.clone().unwrap_or_else(|| attempt.mode.name().into())),
+            );
+        }
+        Ok(outcome)
     });
     result.inspect_err(|error| {
         report::log(&format!("editor stopped: {error:#}"));

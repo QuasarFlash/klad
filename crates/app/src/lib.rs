@@ -25,6 +25,7 @@ mod sparkle;
 mod start;
 mod stats;
 mod sync;
+mod telemetry;
 mod theme;
 mod updater;
 pub mod updates;

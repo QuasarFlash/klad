@@ -8269,7 +8269,10 @@ fn a_forced_error_reads_as_a_sentence_and_lands_in_the_report_with_the_drawing()
     );
     h.state_mut().invoke(Cmd::ReportProblem).unwrap();
     h.run_steps(2);
-    assert!(h.query_by_label_contains("klad sends nothing by itself").is_some());
+    assert!(
+        h.query_by_label_contains("klad sends this report only when you choose to share it")
+            .is_some()
+    );
     h.get_by_label_contains("include the drawing").click();
     h.run_steps(1);
     h.get_by_label_contains("copy the report").click();
