@@ -195,6 +195,7 @@ pub(crate) fn record(kind: Kind, graphics: Option<String>) {
 fn drain(dir: &Path, send: impl FnOnce(&[Record]) -> anyhow::Result<()>) -> anyhow::Result<()> {
     let lock = fs::OpenOptions::new()
         .create(true)
+        .read(true)
         .append(true)
         .open(dir.join("sending"))?;
     lock.lock()?;
@@ -336,7 +337,8 @@ mod tests {
         assert!(!disabled(&dir));
         let event = example(Kind::Launch);
         store(&dir, &event);
-        assert!(drain(&dir, |_| anyhow::bail!("offline")).is_err());
+        let error = drain(&dir, |_| anyhow::bail!("offline")).unwrap_err();
+        assert_eq!(error.to_string(), "offline");
         assert_eq!(files(&dir).len(), 1);
         drain(&dir, |batch| {
             assert_eq!(batch[0].id, event.id);
