@@ -1,4 +1,11 @@
 # Changelog
+## 1.0.7
+
+### Fixed
+
+- Fixed an issue preventing Windows startup and error
+  reports from reaching our diagnostics service.
+
 ## 1.0.6
 
 Klad can now report startup problems and application errors,
