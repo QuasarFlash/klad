@@ -1431,15 +1431,21 @@ impl Editor {
         vec2(w as f32, h as f32)
     }
 
+    #[track_caller]
     pub(crate) fn say(&mut self, tone: Tone, text: impl Into<String>) {
         let text = crate::commands::local_keys(&text.into());
         if tone == Tone::Error {
             crate::report::log(&format!("editor: {text}"));
+            crate::telemetry::record(
+                crate::telemetry::Kind::EditorError(crate::telemetry::location(std::panic::Location::caller())),
+                None,
+            );
         }
         self.messages.say(tone, text, Instant::now());
         self.ctx.request_repaint();
     }
 
+    #[track_caller]
     pub(crate) fn error(&mut self, e: impl std::fmt::Display) {
         self.say(Tone::Error, format!("{e:#}"));
     }

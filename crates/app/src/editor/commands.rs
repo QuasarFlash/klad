@@ -1857,7 +1857,7 @@ impl Editor {
     pub(super) fn report_panel(&mut self, ui: &mut egui::Ui) {
         ui.add(
             egui::Label::new(format!(
-                "Email this to support ({}) or paste it into a new issue on klad's GitHub page. It holds klad's version, your system, the last messages and the last lines of klad's log; klad sends nothing by itself.",
+                "Email this to support ({}) or paste it into a new issue on klad's GitHub page. It holds klad's version, your system, the last messages and the last lines of klad's log; klad sends this report only when you choose to share it.",
                 klad_core::contact::SUPPORT
             ))
             .wrap(),

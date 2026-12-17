@@ -319,6 +319,18 @@ impl Editor {
             row_label(ui, "Now");
             ui.vertical(|ui| self.update_rows(ui));
             ui.end_row();
+            if let Some(mut enabled) = crate::telemetry::enabled() {
+                row_label(ui, "Diagnostics");
+                ui.vertical(|ui| {
+                    if ui.checkbox(&mut enabled, "Share startup and error reports").changed()
+                        && let Err(error) = crate::telemetry::set_enabled(enabled) {
+                        self.say(Tone::Error, format!("Could not save your diagnostics preference: {error}"));
+                    }
+                    ui.label("Klad sends launch, system, GPU and error details to PostHog in the EU. Drawings, file paths and logs stay on your computer.");
+                    ui.hyperlink_to("Privacy policy", "https://klad.studio/privacy#app");
+                });
+                ui.end_row();
+            }
         });
     }
 

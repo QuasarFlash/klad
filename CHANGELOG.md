@@ -1,4 +1,16 @@
 # Changelog
+## 1.0.6
+
+Klad can now report startup problems and application errors,
+helping us improve reliability across different computers.
+
+### Added
+
+- Automatic startup and error reporting on macOS and Windows.
+- A diagnostics preference in Settings → Updates to disable reporting.
+
+Drawings, file paths and local logs stay on your computer.
+
 ## 1.0.5
 
 Improved Windows graphics compatibility and startup reliability.
