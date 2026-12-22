@@ -2920,11 +2920,11 @@ enum Command {
         dir: Option<PathBuf>,
     },
     #[command(
-        about = "Print an agent skill: how an agent draws with klad, or the craft of drawing itself",
-        long_about = "Print an agent skill, to hand to an agent as its instructions.\n\n  klad skill            how an agent draws with klad: the commands, layers, brushes and traps (docs/skill/SKILL.md)\n  klad skill drawing    the craft: planning a picture, light on form, values, edges, colour, materials, line, a painting method and a critique checklist (docs/skill/drawing/SKILL.md)\n  klad skill pixel      the craft of pixel art: size and palette, silhouette, clusters, clean lines, outlines, ramps with hue shift, shading without pillows or banding, anti-aliasing by hand, tiles, animation and a checklist at real size (docs/skill/pixel/SKILL.md)\n\nAll three are under the MIT licence."
+        about = "Print an agent skill: how an agent draws with klad, how to work on a picture, or a technique",
+        long_about = "Print an agent skill, to hand to an agent as its instructions.\n\n  klad skill            how an agent draws with klad: the commands, layers, brushes and traps (docs/skill/SKILL.md)\n  klad skill drawing    how to work on a picture in any style: deciding the look, planning, passes, common mistakes and a check against the look (docs/skill/drawing/SKILL.md)\n  klad skill painterly  a technique: visible brushwork (docs/skill/painterly/SKILL.md)\n  klad skill flat       a technique: flat, hard-edged shapes without shading (docs/skill/flat/SKILL.md)\n  klad skill pixel      the craft of pixel art: size and palette, silhouette, clusters, clean lines, outlines, ramps with hue shift, shading without pillows or banding, anti-aliasing by hand, tiles, animation and a checklist at real size (docs/skill/pixel/SKILL.md)\n\nAll of them are under the MIT licence."
     )]
     Skill {
-        #[arg(help = "Which skill: klad (the default), drawing or pixel")]
+        #[arg(help = "Which skill: klad (the default), drawing, painterly, flat or pixel")]
         which: Option<String>,
     },
     #[command(
@@ -6313,9 +6313,11 @@ fn run() -> Result<()> {
         Command::Skill { which } => match which.as_deref() {
             None | Some("klad") => print!("{}", include_str!("../../../docs/skill/SKILL.md")),
             Some("drawing") => print!("{}", include_str!("../../../docs/skill/drawing/SKILL.md")),
+            Some("painterly") => print!("{}", include_str!("../../../docs/skill/painterly/SKILL.md")),
+            Some("flat") => print!("{}", include_str!("../../../docs/skill/flat/SKILL.md")),
             Some("pixel") => print!("{}", include_str!("../../../docs/skill/pixel/SKILL.md")),
             Some(other) => bail!(
-                "there is no skill named {other}: klad skill prints the klad skill, klad skill drawing the craft of drawing, klad skill pixel the craft of pixel art"
+                "there is no skill named {other}: klad skill prints the klad skill, klad skill drawing how to work on a picture, klad skill painterly and klad skill flat a technique, klad skill pixel the craft of pixel art"
             ),
         },
         Command::Samples { copy, into, json } => samples(copy.as_deref(), into, json)?,

@@ -37,10 +37,11 @@ An image generator hands you pixels, and the only edit left is another roll of t
 3. **Point.** Pin a note on the canvas or select the part you mean ("more moss on this side"). The agent reads both.
 4. **Take over.** Repaint whatever you like by hand, the agent's strokes as much as your own. Its strokes are marked as its own and every change is one step in a shared history, so you can undo any of it.
 
-The prompt to start with is under [Try it](#then-let-your-agent-paint). klad comes with three agent skills, all in `docs/skill/` and all MIT, so use them with any agent and any tool:
+The prompt to start with is under [Try it](#then-let-your-agent-paint). klad comes with these agent skills, all in `docs/skill/` and all MIT, so use them with any agent and any tool:
 
 - `klad skill`: the tool. How to look at a drawing, change it and check the result.
-- `klad skill drawing`: the craft. Planning a picture, light on form, values, edges, colour, materials and how to judge the result.
+- `klad skill drawing`: how to work on a picture in any style. Deciding the look, planning, passes, common mistakes and how to judge the result.
+- `klad skill painterly` and `klad skill flat`: techniques, for visible brushwork and for flat shapes.
 - `klad skill pixel`: the same for pixel art, and for animating a sprite.
 
 What an agent paints depends on the agent and on how much you steer it. The skills teach it the tool and some craft; the pen in your hand does the rest.

@@ -11,7 +11,7 @@ fn the_binary_runs() {
 }
 
 #[test]
-fn skill_prints_the_klad_skill_and_the_drawing_and_pixel_skills() {
+fn skill_prints_the_klad_skill_and_the_drawing_technique_and_pixel_skills() {
     let skill = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_klad"))
             .arg("skill")
@@ -24,7 +24,15 @@ fn skill_prints_the_klad_skill_and_the_drawing_and_pixel_skills() {
     assert_eq!(said(&["klad"]), said(&[]));
     let drawing = said(&["drawing"]);
     assert!(drawing.starts_with("---\nname: klad-drawing\n"));
-    assert!(drawing.contains("## The order of work"));
+    assert!(drawing.contains("## Decide the look") && drawing.contains("## Before you show it"));
+    assert!(said(&[]).contains("klad skill drawing"), "the klad skill points to it");
+    ["painterly", "flat"].iter().for_each(|page| {
+        assert!(said(&[page]).starts_with(&format!("---\nname: klad-{page}\n")));
+        assert!(
+            drawing.contains(&format!("klad skill {page}")),
+            "the drawing skill points to {page}"
+        );
+    });
     let pixel = said(&["pixel"]);
     assert!(pixel.starts_with("---\nname: klad-pixel\n"));
     assert!(pixel.contains("## Clusters") && pixel.contains("## Before you show it"));
@@ -56,6 +64,14 @@ fn skill_prints_the_klad_skill_and_the_drawing_and_pixel_skills() {
             reference.contains(&format!("## klad {command}")) || reference.contains(&format!("klad {command} ")),
             "the pixel skill names klad {command}, which klad does not have"
         );
+    });
+    ["drawing", "painterly", "flat"].iter().for_each(|page| {
+        words(&said(&[page]), "`klad ").iter().for_each(|command| {
+            assert!(
+                reference.contains(&format!("## klad {command}")),
+                "the {page} skill names klad {command}, which klad does not have"
+            );
+        });
     });
     let flags = words(&pixel, "--");
     assert!(flags.len() >= 12, "{flags:?}");
