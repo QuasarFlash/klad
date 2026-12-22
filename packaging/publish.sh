@@ -2,9 +2,9 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 version="${1:?give the version the file belongs to, for example 1.0.0}"
-platform="${2:?give the platform: macos, windows or linux, or --remove to take the version out of releases.json}"
+platform="${2:?give the platform: macos, windows or linux, --remove to take the version out of releases.json, or --show to print it}"
 file=""
-if [ "$platform" != --remove ]; then
+if [ "$platform" != --remove ] && [ "$platform" != --show ]; then
   file="${3:?give the file to publish}"
   case "$platform" in
     macos | windows | linux) ;;
@@ -84,10 +84,12 @@ for attempt in 1 2 3 4 5; do
     --header "x-amz-content-sha256: $empty" "$endpoint/$R2_BUCKET/releases.json")"
   case "$status" in
     200)
+      [ "$platform" != --show ] || { cat "$work/releases.json"; exit 0; }
       etag="$(tr -d '\r' <"$work/headers" | sed -n 's/^[Ee][Tt][Aa][Gg]: *//p' | tail -1)"
       condition=(--header "if-match: $etag")
       ;;
     404)
+      [ "$platform" != --show ] || { echo '{"releases": []}'; exit 0; }
       [ -n "$file" ] || { echo "the bucket has no releases.json, so nothing lists $version"; exit 0; }
       echo '{"releases": []}' >"$work/releases.json"
       condition=(--header "if-none-match: *")

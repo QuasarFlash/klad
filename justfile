@@ -11,6 +11,10 @@ build part="patch":
     bash packaging/bump.sh {{part}}
     just compile
 
+bump part="patch":
+    bash packaging/bump.sh {{part}}
+    cargo update --workspace --offline
+
 compile:
     cargo build --release -p klad-cli
     {{klad}} --version
@@ -28,6 +32,9 @@ samples: compile
 
 app:
     bash packaging/macos/app.sh
+
+release mode="run":
+    @bash packaging/release.sh {{mode}}
 
 update-key:
     bash packaging/macos/update-key.sh
