@@ -101,7 +101,7 @@ This reference is licensed under the MIT License (`LICENSE-MIT`), unlike klad it
 - [`klad watch`](#klad-watch): Print editor saves as they arrive, with how long they took to show up here
 - [`klad licences`](#klad-licences): Print the licence and the third-party notices (every open source part klad is built on)
 - [`klad install`](#klad-install): Put klad on the terminal's path, for you and for agents
-- [`klad skill`](#klad-skill): Print an agent skill: how an agent draws with klad, how to work on a picture, or a technique
+- [`klad skill`](#klad-skill): Print an agent skill: how an agent draws with klad, how to work on a picture, or how to draw a hand
 - [`klad samples`](#klad-samples): List the sample drawings that come with klad, or copy one to draw on
 - [`klad report`](#klad-report): Print a problem report to paste into an issue: version, system and the last lines of klad's log
 - [`klad updates`](#klad-updates): Check now whether a newer klad is out (the editor also checks once a day by itself)
@@ -5009,9 +5009,8 @@ Options:
 Print an agent skill, to hand to an agent as its instructions.
 
   klad skill            how an agent draws with klad: the commands, layers, brushes and traps (docs/skill/SKILL.md)
-  klad skill drawing    how to work on a picture in any style: deciding the look, planning, passes, common mistakes and a check against the look (docs/skill/drawing/SKILL.md)
-  klad skill painterly  a technique: visible brushwork (docs/skill/painterly/SKILL.md)
-  klad skill flat       a technique: flat, hard-edged shapes without shading (docs/skill/flat/SKILL.md)
+  klad skill drawing    how to work on a picture in any style: deciding the look, planning, light, passes, common mistakes and a check against the look (docs/skill/drawing/SKILL.md)
+  klad skill hands      how to draw a hand: a small skeleton in 3D, the grip, one skin around it and the outline taken from that skin (docs/skill/hands/SKILL.md)
   klad skill pixel      the craft of pixel art: size and palette, silhouette, clusters, clean lines, outlines, ramps with hue shift, shading without pillows or banding, anti-aliasing by hand, tiles, animation and a checklist at real size (docs/skill/pixel/SKILL.md)
 
 All of them are under the MIT licence.
@@ -5020,7 +5019,7 @@ Usage: klad skill [WHICH]
 
 Arguments:
   [WHICH]
-          Which skill: klad (the default), drawing, painterly, flat or pixel
+          Which skill: klad (the default), drawing, hands or pixel
 
 Options:
   -h, --help
