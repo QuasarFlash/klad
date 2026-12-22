@@ -56,6 +56,8 @@ mkdir -p "$app/Contents/Resources/skill"
 cp "$root/docs/skill/SKILL.md" "$app/Contents/Resources/skill/"
 mkdir -p "$app/Contents/Resources/skill/drawing"
 cp "$root/docs/skill/drawing/SKILL.md" "$app/Contents/Resources/skill/drawing/"
+mkdir -p "$app/Contents/Resources/skill/hands"
+cp "$root/docs/skill/hands/SKILL.md" "$app/Contents/Resources/skill/hands/"
 mkdir -p "$app/Contents/Resources/skill/pixel"
 cp "$root/docs/skill/pixel/SKILL.md" "$app/Contents/Resources/skill/pixel/"
 bash "$root/packaging/samples.sh" "${KLAD:-$app/Contents/MacOS/klad}" "$app/Contents/Resources/samples" >/dev/null

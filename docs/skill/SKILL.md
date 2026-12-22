@@ -8,7 +8,7 @@ description: Make and edit 2D art with the klad CLI (`klad`) in a `.klad` bundle
 
 A `.klad` bundle is a folder: `doc.json` (layers, cels, vector nodes, palette), `strokes/<layer>/<cel>.strokes` (paint strokes and fills as data), `brushes/<id>.json` (every brush its strokes use) and `.cache/` (renders, history, notes, tiles). The `klad` CLI edits it; the user edits the same bundle in the editor (`klad open`, or the klad app). Both see each other's changes within a second. The user starts and opens drawings from the editor's start window (cmd N, cmd O, recent) and can copy a drawing's path from File (the menu bar) or the document menu at the bottom of the tool strip to hand it to you. To start one yourself: `klad new art.klad --width 1600 --height 1200 --background '#e9e4da' --sketch` (one paint layer, `l1`, and a vector layer named sketch on top, `l3`). If `klad` is not on the path, the user can run "install the klad command" from that menu (or `klad install` from the folder they unpacked); `klad skill` prints these instructions, matching the version installed. When klad itself fails (an error that starts "klad hit a bug"), tell the user and offer `klad report --drawing <bundle>`: it prints a report for an issue and zips the drawing to attach. `klad solo art.klad <layer>` hides every other layer, as an alt click on its eye does in the editor; it changes what the user sees, so use it when asked, and look at one layer alone with `klad export art.klad --layer <layer> -o one.png` instead. `klad samples` lists the sample drawings that come with klad, and `klad samples --copy lantern` copies one into the current folder to read, render or draw on: a quick way to see how a finished piece is layered.
 
-This skill is the tool. The craft of drawing itself (planning a picture, light on form, values, edges, colour, materials, line, a painting method and a checklist to judge the result) is a second skill: `klad skill drawing`, the text of `docs/skill/drawing/SKILL.md`. Read it before you draw or paint anything, and before you critique a picture. Pixel art has a craft of its own, a third skill: `klad skill pixel` (`docs/skill/pixel/SKILL.md`). Read it before you draw on a pixel layer.
+This skill is the tool. How to work on a picture in any style (deciding the look, planning, passes, common mistakes, judging the result) is a second skill: `klad skill drawing`, the text of `docs/skill/drawing/SKILL.md`. Read it before you draw or paint anything, and before you critique a picture. Hands have a page of their own: `klad skill hands` (`docs/skill/hands/SKILL.md`). Read it before you draw a hand. Pixel art has a craft of its own: `klad skill pixel` (`docs/skill/pixel/SKILL.md`). Read it before you draw on a pixel layer.
 
 Working on klad itself: the repository's `CLAUDE.md`, `CONTRIBUTING.md` and `docs/DESIGN.md` are the source of truth. Build the CLI with `just compile` (`just build` also counts the version up, for the person making a build); the binary is `target/release/klad` on macOS and `target/linux/release/klad` on Linux.
 
@@ -394,19 +394,11 @@ klad compare art.klad study.png --region shade=40,300,200,120 --region cup=610,1
 
 Read the words ("lighter by 4 L", "bluer", "33% busier", "softer edges") and fix the biggest first. In the editor, "compare with the reference" (View) does the same against the drawing's reference picture layer.
 
-## Building in 3D and painting stroke by stroke
+## Building in 3D
 
 Anything with straight edges or round rims (boxes, buildings, cylinders, cups, rims of holes) is built in 3D and projected, never typed in as corners: typed corners give vanishing points at different heights and verticals of the same length near and far. `docs/skill/drawkit.py` (Python, no dependencies; `python3 docs/skill/drawkit.py --check` tests it) has a `Camera(eye, focal, centre, horizon)` with `project`, `box` (corners and faces with normals), `visible_faces`, `sphere_points`, `cylinder_points`, `extrusion_points`, `silhouette` (the hull of projected points), `shadow` and `shadow_shape` (points projected along the light onto the ground), and `stroke`, the same hand as the CLI's, for generators that place their own strokes. A level camera with the horizon on the canvas gives two-point perspective with upright verticals; moving the camera's centre on the canvas moves the subject without bending the perspective.
 
-When a piece needs more than `klad paint` gives, paint it stroke by stroke in a generator, the way `samples/solids/generate.py` does:
-- One locked paint layer per plane (each visible face of a box, a cylinder's body and its top), filled with its own middle value, then painted into; one base under several planes shows through as streaks of the wrong value.
-- Strokes that follow the form, big to small, each coloured from a light model at its own place; cut a stroke where the surface turns away from the viewer and where the light changes, and keep bow off on strokes that follow a value band.
-- Then a decisive pass: fewer, larger, visible strokes in the lights, quieter ones in the shadows, loose broad ones on backgrounds.
-- Then material detail where the light rakes and at the focus: pits with a dark side toward the light, grain in clusters, a few chips of varied size, crazing in glazes, grime toward the base.
-- Cast shadows and contact darkening as soft shapes on a `multiply` vector layer, a crisp copy near the contact and a soft one farther out, so the surface's brushwork shows through.
-- Big masses before texture: a large surface (a cave roof, a wall) gets its light as broad strokes first and quiet low-contrast forms after; small strokes laid evenly read as ripples or gravel.
-- Where one form grows out of another (a stalactite from rock), paint the parent over the join.
-- Zoom in on every object (`klad render --region x,y,w,h --scale 2`) after each pass and fix what you see before showing the user.
+`samples/solids/generate.py` paints three solids this way, stroke by stroke.
 
 ## Studying a reference
 
@@ -426,7 +418,7 @@ Size the canvas for the largest size the art is ever seen at, not for the size i
 
 ## Scripts
 
-For anything with more than a handful of marks, write a generator that prints ops as JSON lines and pipe it into `klad apply`. Rebuild from scratch each run (copy the source bundle, apply, render) so the script stays the source of truth. A landscape generator of about 18,000 nodes builds and renders in about 4 s this way. It is also how the picture gets good: a generator constructs (one projection, one pose function, one light model for everything) and runs again until the picture is right, where marks sent one command at a time are first guesses that stay, each worked out by hand and each a round trip.
+For anything with more than a handful of marks, write a generator that prints ops as JSON lines and pipe it into `klad apply`. Rebuild from scratch each run (copy the source bundle, apply, render) so the script stays the source of truth. A landscape generator of about 18,000 nodes builds and renders in about 4 s this way. It is also how the picture gets good: a generator constructs (one projection, one pose function and, when the picture is lit, one light for everything) and runs again until the picture is right, where marks sent one command at a time are first guesses that stay, each worked out by hand and each a round trip.
 
 ### When someone watches: make it in code, replay it in steps
 

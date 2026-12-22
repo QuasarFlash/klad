@@ -1,4 +1,16 @@
 # Changelog
+## 1.0.8
+
+Better drawings from your agent: a shorter drawing skill, and a new one for hands.
+
+### Added
+
+- `klad skill hands` teaches your agent to draw a hand that really holds something: it poses a small skeleton first, works out the grip, and takes the outline from there.
+
+### Changed
+
+- `klad skill drawing` is less than half as long and no longer steers every picture towards one way of painting. When your request leaves the look open, your agent is asked to sketch three different directions and let you choose. It also checks hands, joints and reflections up close before it shows you the result.
+
 ## 1.0.7
 
 ### Fixed

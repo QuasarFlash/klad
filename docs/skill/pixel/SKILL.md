@@ -6,7 +6,7 @@ description: The craft of pixel art, for an agent that draws sprites, tiles and 
 
 # Pixel art
 
-How to make a sprite look placed by hand, pixel by pixel, by someone who knows why each one is there. The klad skill (`klad skill`, its Pixel art part) is the tool: pixel layers, the palette, `klad pixel`, `klad pixels`, `klad check`. The drawing skill (`klad skill drawing`) is the craft that holds for every picture: one focal point, one light, values first. This page is what changes when the picture is 32 pixels wide.
+How to make a sprite look placed by hand, pixel by pixel, by someone who knows why each one is there. The klad skill (`klad skill`, its Pixel art part) is the tool: pixel layers, the palette, `klad pixel`, `klad pixels`, `klad check`. The drawing skill (`klad skill drawing`) is how to work on any picture: decide the look, one focal point, values first. This page is what changes when the picture is 32 pixels wide.
 
 What changes is that nothing is small enough to ignore. In a painting a stroke out of place is lost among thousands. In a 16 px sprite one pixel is a sixteenth of the width: it is an eye, a highlight or a mistake, and the viewer sees which. So pixel art is not a small painting. It is a few hundred decisions, and the work is to make every one of them on purpose.
 
